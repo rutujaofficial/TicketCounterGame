@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ticket Counter - DSA Queue Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #fdf2e9;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-container {
+      width: 850px;
+      background: #fff9c4;
+      border: 6px solid #1a237e;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      position: relative;
+    }
+    .header {
+      background: #ff6f00;
+      color: white;
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      padding: 10px;
+      border-radius: 12px;
+      border: 3px solid #1a237e;
+      margin-bottom: 20px;
+    }
+    .main-stage {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      min-height: 300px;
+      border-bottom: 12px solid #8d6e63;
+      padding-bottom: 15px;
+    }
+    /* Ticket Booth */
+    .booth {
+      width: 180px;
+      background: #7e57c2;
+      border: 4px solid #1a237e;
+      border-radius: 15px 15px 0 0;
+      padding: 15px;
+      text-align: center;
+      color: white;
+    }
+    .booth-title {
+      background: #ffd54f;
+      color: #1a237e;
+      font-weight: bold;
+      padding: 5px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .seller-avatar { font-size: 55px; }
+    
+    /* Queue Area */
+    .queue-zone {
+      flex: 1;
+      margin: 0 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .speech-bubble {
+      background: white;
+      border: 3px solid #1a237e;
+      border-radius: 15px;
+      padding: 15px;
+      width: 90%;
+      text-align: center;
+      margin-bottom: 25px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .question-text { font-size: 18px; font-weight: bold; color: #1a237e; }
+    .sub-text { font-size: 13px; color: #d84315; margin-top: 4px; }
+    
+    .customers-row {
+      display: flex;
+      gap: 18px;
+      align-items: flex-end;
+      min-height: 110px;
+    }
+    .customer {
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+    .customer.front { transform: scale(1.12); }
+    .anger-bar-bg {
+      width: 55px;
+      height: 10px;
+      background: #e0e0e0;
+      border: 2px solid #1a237e;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 0 auto 5px;
+    }
+    .anger-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #4caf50;
+      transition: width 0.2s, background 0.2s;
+    }
+    .customer-avatar { font-size: 45px; }
+    .tag { font-size: 11px; font-weight: bold; color: #5d4037; }
+
+    /* Stats Sidebar */
+    .stats-panel {
+      width: 150px;
+      background: white;
+      border: 4px solid #1a237e;
+      border-radius: 15px;
+      padding: 12px;
+      text-align: center;
+    }
+    .hearts { font-size: 22px; margin: 8px 0; }
+    .stat-box {
+      margin: 8px 0;
+      padding: 6px;
+      border-radius: 8px;
+      font-weight: bold;
+      color: white;
+    }
+    .score-val { font-size: 28px; font-weight: bold; color: #1a237e; }
+
+    /* Answer Buttons */
+    .options-row {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      color: white;
+      border: 3px solid #1a237e;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-0 { background: #29b6f6; }
+    .btn-1 { background: #66bb6a; }
+    .btn-2 { background: #ec407a; }
+
+    /* Overlay Screen */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 35, 126, 0.92);
+      color: white;
+      border-radius: 14px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .overlay h1 { font-size: 40px; margin-bottom: 10px; color: #ffd54f; }
+    .overlay p { font-size: 20px; margin: 6px 0; }
+    .restart-btn {
+      margin-top: 20px;
+      background: #ff6f00;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <div class="header">TICKET COUNTER (FIFO QUEUE)</div>
+
+  <div class="main-stage">
+    <!-- Seller Booth -->
+    <div class="booth">
+      <div class="booth-title">TICKETS</div>
+      <div class="seller-avatar">👩‍💼</div>
+      <div style="margin-top:8px; font-size:13px; font-weight:bold;">YOU (SELLER)</div>
+    </div>
+
+    <!-- Queue & Question -->
+    <div class="queue-zone">
+      <div class="speech-bubble" id="speechBubble">
+        <div class="question-text" id="questionText">Loading...</div>
+        <div class="sub-text" id="feedbackText">I will buy a ticket if you are right!</div>
+      </div>
+
+      <div class="customers-row" id="customersRow"></div>
+    </div>
+
+    <!-- Lives & Score -->
+    <div class="stats-panel">
+      <div style="background:#5e35b1; color:white; padding:4px; border-radius:6px; font-weight:bold;">LIVES</div>
+      <div class="hearts" id="heartsDisplay">❤️❤️❤️</div>
+      <div style="font-size:12px; color:#555;">SCORE</div>
+      <div class="score-val" id="scoreDisplay">0</div>
+      <div class="stat-box" style="background:#2e7d32;">Sold: <span id="soldDisplay">0</span></div>
+      <div class="stat-box" style="background:#c62828;">Left: <span id="leftDisplay">0</span></div>
+    </div>
+  </div>
+
+  <!-- Answer Buttons -->
+  <div class="options-row" id="optionsRow"></div>
+
+  <!-- Win / Game Over Modal -->
+  <div class="overlay" id="endOverlay">
+    <h1 id="endTitle">YOU WIN!</h1>
+    <p id="endStats"></p>
+    <button class="btn restart-btn" onclick="startGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+  // 1. ARRAY: Question Bank
+  const questionBank = [
+    { q: "Which structure is FIFO?", options: ["Stack", "Queue", "Tree"], ans: 1 },
+    { q: "Which structure is LIFO?", options: ["Queue", "Graph", "Stack"], ans: 2 },
+    { q: "Inserting into a Queue is called?", options: ["Enqueue", "Push", "Pop"], ans: 0 },
+    { q: "Removing from the front of a Queue is?", options: ["Peek", "Dequeue", "Insert"], ans: 1 },
+    { q: "Time complexity to access an Array index?", options: ["O(n)", "O(log n)", "O(1)"], ans: 2 },
+    { q: "Binary Search requires the array to be?", options: ["Sorted", "Reversed", "Empty"], ans: 0 },
+    { q: "Which data structure uses a Min-Heap?", options: ["Stack", "Priority Queue", "Linked List"], ans: 1 },
+    { q: "Nodes connected by edges form a?", options: ["Graph", "Array", "Queue"], ans: 0 }
+  ];
+
+  const avatars = ["👦", "👧", "👨", "👩", "🧑", "👱‍♀️", "🧔", "👵"];
+
+  // 2. QUEUE: Customer Line (FIFO)
+  let customerQueue = [];
+  let currentQuestion = null;
+  let lives = 3;
+  let score = 0;
+  let sold = 0;
+  let timerInterval = null;
+
+  // Enqueue operation (adds to rear)
+  function enqueue(customer) {
+    customerQueue.push(customer);
+  }
+
+  // Dequeue operation (removes from front)
+  function dequeue() {
+    return customerQueue.shift();
+  }
+
+  function startGame() {
+    customerQueue = [];
+    lives = 3;
+    score = 0;
+    sold = 0;
+    document.getElementById("endOverlay").style.display = "none";
+
+    // Enqueue 6 customers into the line
+    for (let i = 0; i < 6; i++) {
+      enqueue({
+        id: i + 1,
+        avatar: avatars[i % avatars.length],
+        anger: 0
+      });
+    }
+
+    loadNextCustomer();
+    updateUI();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(gameTick, 200);
+  }
+
+  function loadNextCustomer() {
+    if (customerQueue.length === 0) {
+      endGame(true);
+      return;
+    }
+    // Pick a random question from the array
+    const randIndex = Math.floor(Math.random() * questionBank.length);
+    currentQuestion = questionBank[randIndex];
+    document.getElementById("feedbackText").innerText = "I will buy a ticket if you are right!";
+    document.getElementById("feedbackText").style.color = "#d84315";
+    renderOptions();
+  }
+
+  function renderOptions() {
+    const row = document.getElementById("optionsRow");
+    row.innerHTML = "";
+    currentQuestion.options.forEach((opt, index) => {
+      const btn = document.createElement("button");
+      btn.className = `btn btn-${index}`;
+      btn.innerText = opt;
+      btn.onclick = () => checkAnswer(index);
+      row.appendChild(btn);
+    });
+  }
+
+  function checkAnswer(selectedIndex) {
+    if (customerQueue.length === 0) return;
+
+    if (selectedIndex === currentQuestion.ans) {
+      // Correct: Sell ticket & Dequeue front customer
+      score += 20;
+      sold += 1;
+      dequeue();
+      loadNextCustomer();
+    } else {
+      // Wrong: Anger meter jumps up!
+      customerQueue[0].anger += 25;
+      document.getElementById("feedbackText").innerText = "Wrong! Hurry up, I'm getting angry!";
+      document.getElementById("feedbackText").style.color = "red";
+      if (customerQueue[0].anger >= 100) {
+        handleAngryLeave();
+      }
+    }
+    updateUI();
+  }
+
+  function gameTick() {
+    if (customerQueue.length === 0) return;
+
+    // Front customer's anger rises with time
+    customerQueue[0].anger += 2.2;
+
+    if (customerQueue[0].anger >= 100) {
+      handleAngryLeave();
+    }
+    updateUI();
+  }
+
+  function handleAngryLeave() {
+    dequeue(); // Customer leaves angry (removed from front)
+    lives -= 1;
+    if (lives <= 0) {
+      endGame(false);
+    } else {
+      loadNextCustomer();
+    }
+  }
+
+  function updateUI() {
+    // Update Stats
+    document.getElementById("heartsDisplay").innerText = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(3 - Math.max(0, lives));
+    document.getElementById("scoreDisplay").innerText = score;
+    document.getElementById("soldDisplay").innerText = sold;
+    document.getElementById("leftDisplay").innerText = customerQueue.length;
+
+    if (currentQuestion) {
+      document.getElementById("questionText").innerText = currentQuestion.q;
+    }
+
+    // Render Queue visually (Front to Rear)
+    const row = document.getElementById("customersRow");
+    row.innerHTML = "";
+    customerQueue.forEach((cust, idx) => {
+      const div = document.createElement("div");
+      div.className = idx === 0 ? "customer front" : "customer";
+
+      let barColor = "#4caf50";
+      if (cust.anger > 40) barColor = "#ff9800";
+      if (cust.anger > 75) barColor = "#f44336";
+
+      let label = "";
+      if (idx === 0) label = "FRONT";
+      else if (idx === customerQueue.length - 1) label = "REAR";
+
+      div.innerHTML = `
+        <div class="anger-bar-bg">
+          <div class="anger-bar-fill" style="width:${Math.min(100, cust.anger)}%; background:${barColor};"></div>
+        </div>
+        <div class="customer-avatar">${cust.avatar}</div>
+        <div class="tag">${label || "&nbsp;"}</div>
+      `;
+      row.appendChild(div);
+    });
+  }
+
+  function endGame(isWin) {
+    clearInterval(timerInterval);
+    const overlay = document.getElementById("endOverlay");
+    document.getElementById("endTitle").innerText = isWin ? "🎉 ALL CUSTOMERS SERVED!" : "💔 GAME OVER!";
+    document.getElementById("endStats").innerText = `Tickets Sold: ${sold} | Lives Left: ${Math.max(0, lives)} | Final Score: ${score}`;
+    overlay.style.display = "flex";
+  }
+
+  // Start immediately
+  startGame();
+</script>
+</body>
+</html>
